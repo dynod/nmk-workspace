@@ -6,6 +6,7 @@ import fnmatch
 import subprocess
 from pathlib import Path
 
+from humanfriendly.terminal import ansi_wrap  # type: ignore
 from nmk.model.builder import NmkTaskBuilder
 from nmk.utils import run_with_logs  # type: ignore
 
@@ -72,23 +73,12 @@ class SubProjectsBuilder(NmkTaskBuilder):
     This builder is used to iterate on workspace sub-projects and trigger nmk build for each.
     """
 
-    def build(  # type: ignore
-        self,
-        root: str,
-        to_build_first: list[str],
-        to_build: list[str],
-        to_build_after: list[str],
-        excluded: list[str],
-        args: list[str] | str,
-        ignore_failures: bool = False,
-    ):
+    def iterate_build(self, root: str, sub_projects: list[str], excluded: list[str], args: list[str] | str, ignore_failures: bool = False):
         """
-        Build specified tasks for each sub-project.
+        Iterate on sub_project, and trigger build
 
         :param root: Root path of the workspace
-        :param to_build_first: List of sub-projects paths to build first
-        :param to_build: List of all sub-projects paths to be built (including the ones in to_build_first and to_build_after)
-        :param to_build_after: List of sub-projects paths to build after all the others
+        :param sub_projects: ordered list of sub-projects to be built
         :param excluded: List of sub-projects glob patterns to exclude from building
         :param args: List of nmk args to use for each sub-project
         :param ignore_failures: Whether to ignore failure of sub-project builds
@@ -96,12 +86,6 @@ class SubProjectsBuilder(NmkTaskBuilder):
 
         # Prepare args list
         args_list = args if isinstance(args, list) else [a for a in args.split(" ") if a]
-
-        # Prepare global list of sub-projects to be built
-        sub_projects: list[str] = []
-        sub_projects.extend([p for p in to_build_first if p in to_build])
-        sub_projects.extend([p for p in to_build if p not in to_build_after])
-        sub_projects.extend([p for p in to_build_after if p in to_build])
 
         # Iterate on sub-projects
         built_projects: set[str] = set()
@@ -135,3 +119,75 @@ class SubProjectsBuilder(NmkTaskBuilder):
                     self.logger.error(error_msg)
                 else:
                     raise RuntimeError(error_msg)
+
+    def build(  # type: ignore
+        self,
+        root: str,
+        to_build_first: list[str],
+        to_build: list[str],
+        to_build_after: list[str],
+        excluded: list[str],
+        args: list[str] | str,
+        ignore_failures: bool = False,
+    ):
+        """
+        Build specified tasks for each sub-project.
+
+        :param root: Root path of the workspace
+        :param to_build_first: List of sub-projects paths to build first
+        :param to_build: List of all sub-projects paths to be built (including the ones in to_build_first and to_build_after)
+        :param to_build_after: List of sub-projects paths to build after all the others
+        :param excluded: List of sub-projects glob patterns to exclude from building
+        :param args: List of nmk args to use for each sub-project
+        :param ignore_failures: Whether to ignore failure of sub-project builds
+        """
+
+        # Prepare global list of sub-projects to be built
+        sub_projects: list[str] = []
+        sub_projects.extend([p for p in to_build_first if p in to_build])
+        sub_projects.extend([p for p in to_build if p not in to_build_after])
+        sub_projects.extend([p for p in to_build_after if p in to_build])
+
+        # Delegate to build method
+        self.iterate_build(root, sub_projects, excluded, args, ignore_failures)
+
+
+class SubProjectsVersionsBuilder(SubProjectsBuilder):
+    """
+    Builder used to get versions of all sub-projects
+    """
+
+    def build(self, root: str, to_build: list[str]):  # type: ignore
+        """
+        Triggers git.version task for all sub-projects (to compute version); then dumps all these versions.
+
+        :param root: Root path of the workspace
+        :param to_build: List of nmk sub-projects to build
+        """
+
+        # Trigger all git.version tasks
+        self.iterate_build(root, to_build, [], ["git.version"])
+
+        # Get max subproject name len
+        max_len = max(len(p) for p in to_build)
+
+        # Dump all versions
+        self.logger.info(self.task.emoji, "All subprojects versions:")  # type: ignore
+        root_path = Path(root)
+        for sub_project in sorted(to_build):
+            extra_spaces = " " * (max_len - len(sub_project))
+            # Get version
+            try:
+                version = (root_path / sub_project / "out" / ".gitversion").read_text(encoding="utf-8", errors="ignore").splitlines()[0].strip()
+            except Exception as e:
+                self.logger.debug(f"{sub_project}: version file error: {e}")
+                self.logger.warning(f"{sub_project}: {extra_spaces}(failed to read version file)")
+                continue
+
+            # Decorate non-tagged and dirty versions
+            if "-dirty" in version:
+                version = ansi_wrap(version, color="red", bold=True)
+            elif "-g" in version:
+                version = ansi_wrap(version, color="yellow", bold=True)
+
+            self.logger.info(self.task.emoji, f"{sub_project}: {extra_spaces}{version}")  # type: ignore
