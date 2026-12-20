@@ -1,4 +1,4 @@
-# Contributions
+# 🤝 Contributions
 
 The **`nmk-workspace`** plugin contributes to **`nmk`** features as described below.
 

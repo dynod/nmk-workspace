@@ -1,4 +1,4 @@
-# Tasks
+# 🛠️ Tasks
 
 The **`nmk-workspace`** plugin defines the tasks described below.
 
@@ -12,7 +12,7 @@ All tasks in this chapter are dependencies of the base [**`setup`**](https://nmk
 
 (workspace.setup)=
 
-### **`workspace.setup`** -- subprojects setup
+### 📚.🛫 **`workspace.setup`** -- subprojects setup
 
 This task iterates on specified subprojects, and call their own [**`setup`**](https://nmk-base.readthedocs.io/en/stable/tasks.html#setup-task) task.
 
@@ -44,7 +44,7 @@ All tasks in this chapter are dependencies of the base [**`build`**](https://nmk
 
 (workspace.build)=
 
-### **`workspace.build`** -- subprojects build
+### 📚.🛠 **`workspace.build`** -- subprojects build
 
 This task iterates on specified subprojects, and call their own [**`build`**](https://nmk-base.readthedocs.io/en/stable/tasks.html#build-task) task.
 
@@ -76,7 +76,7 @@ All tasks in this chapter are dependencies of the base [**`tests`**](https://nmk
 
 (workspace.tests)=
 
-### **`workspace.tests`** -- subprojects tests
+### 📚.🤞 **`workspace.tests`** -- subprojects tests
 
 This task iterates on specified subprojects, and call their own [**`tests`**](https://nmk-base.readthedocs.io/en/stable/tasks.html#tests-task) task.
 
@@ -108,7 +108,7 @@ All tasks in this chapter are dependencies of the base [**`package`**](https://n
 
 (workspace.package)=
 
-### **`workspace.package`** -- subprojects package
+### 📚.📦 **`workspace.package`** -- subprojects package
 
 This task iterates on specified subprojects, and call their own [**`package`**](https://nmk-base.readthedocs.io/en/stable/tasks.html#package-task) task.
 
@@ -140,7 +140,7 @@ All tasks in this chapter are dependencies of the base [**`clean`**](https://nmk
 
 (workspace.clean)=
 
-### **`workspace.clean`** -- subprojects clean
+### 📚.🧹 **`workspace.clean`** -- subprojects clean
 
 This task iterates on specified subprojects, and call their own [**`clean`**](https://nmk-base.readthedocs.io/en/stable/tasks.html#clean-task) task.
 
@@ -170,7 +170,7 @@ Builder is called with following parameters:
 
 (workspace.sync)=
 
-### **`workspace.sync`** -- submodules synchronization
+### 📚.🔄 **`workspace.sync`** -- submodules synchronization
 
 This task triggers a recursive submodules update process, and checks out the corresponding branch (i.e. the remote branch identified in **.gitmodules** root file) for each submodule.
 
