@@ -18,6 +18,10 @@ The fully detailed changelog is also available on [Github](https://github.com/dy
 
 - Removed support for <font color="red">Python 3.10</font>
 
+### Tasks
+
+- Added {ref}`workspace.versions<workspace.versions>` task, to dump all sub-projects versions at once.
+
 ---
 
 ## Release 1.6

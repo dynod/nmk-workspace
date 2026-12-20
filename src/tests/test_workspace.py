@@ -60,12 +60,15 @@ class TestWorkspacePlugin(NmkBaseTester):
         project_file_content = (self.test_folder / "pyproject.toml").read_text().splitlines()
         assert 'members = ["some/sub/folder"]' in project_file_content
 
-    def run_workspace_task(self, task: str, extra_config: dict[str, Any] | None = None, expected_rc: int = 0):
-        sub_projects = ["libs/foo", "tools/bar"]
+    def run_workspace_task(self, task: str, extra_config: dict[str, Any] | None = None, expected_rc: int = 0, extra_sub_projects: list[str] | None = None):
+        sub_projects = ["libs/foo", "tools/bar"] + (extra_sub_projects if extra_sub_projects else [])
         for sub_project in sub_projects:
             sub_p_folder = self.test_folder / sub_project
             sub_p_folder.mkdir(parents=True, exist_ok=True)
-            shutil.copy(self.template(f"{sub_p_folder.name}.yml"), sub_p_folder / "nmk.yml")
+            template = self.template(f"{sub_p_folder.name}.yml")
+            if not template.is_file():
+                template = self.template("default.yml")
+            shutil.copy(template, sub_p_folder / "nmk.yml")
 
         p = self.prepare_project("ref_workspace.yml")
         whole_extra_config = {
@@ -167,3 +170,28 @@ class TestWorkspacePlugin(NmkBaseTester):
                 "WARNING ❗ - >> tools/bar: ambiguous branches (origin/foo, origin/bar), skipping checkout",
             ]
         )
+
+    def test_subprojects_version(self, monkeypatch: pytest.MonkeyPatch):
+        # Fake version by subproject
+        real_run = subprocess.run
+
+        def fake_git(args: list[str], cwd: Path, *other_args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            if args[:1] == ["nmk"]:
+                out_path = cwd / "out"
+                out_path.mkdir(parents=True, exist_ok=True)
+                if cwd.name == "dirty":
+                    (out_path / ".gitversion").write_text("1.2.3-3-g123456-dirty")
+                elif cwd.name == "good":
+                    (out_path / ".gitversion").write_text("4.5.6")
+                elif cwd.name == "nontagged":
+                    (out_path / ".gitversion").write_text("7.8.9-g6546")
+                elif cwd.name == "noversion":
+                    pass
+                else:
+                    return real_run(args, *other_args, cwd=cwd, **kwargs)  # type: ignore
+                return subprocess.CompletedProcess(args, 0, "", "")
+            return real_run(args, *other_args, **kwargs)  # type: ignore
+
+        monkeypatch.setattr(subprocess, "run", fake_git)
+
+        self.run_workspace_task("workspace.versions", extra_sub_projects=["noversion", "good", "dirty", "nontagged"])

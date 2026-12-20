@@ -96,6 +96,15 @@ tasks:
       to_sync: ${workspaceSubModules}
       remote_name: ${workspaceRemoteName}
 
+  # Workspace version dump
+  workspace.versions:
+    description: Dump workspace projects versions
+    emoji: ":books:.:label: "
+    builder: nmk_workspace.builders.SubProjectsVersionsBuilder
+    params:
+      root: ${PROJECTDIR}
+      to_build: ${workspaceSubProjects}
+
   # Workspace clean
   workspace.clean:
     description: Clean workspace projects
