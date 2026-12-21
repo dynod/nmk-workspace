@@ -7,10 +7,14 @@ refs:
   - pip://nmk-workspace!plugin.yml
 ```
 
+## Workspace synchronization
+
 Just after a workspace clone (or at any time you may want to update all your projects from remote repositories), the **{ref}`workspace.sync<workspace.sync>`** task can be used; it will:
 
 - recursively update all submodules at their latest revision
 - checkout the corresponding branch locally
+
+## Workspace recursive tasks
 
 Then, when using any of the following metatasks, this task will be triggered as well on all subprojects (submodules) of this project:
 
@@ -35,3 +39,10 @@ refs:
 ```
 
 As explained in {ref}`Contributions<uv-contrib>` page, this will generate the **uv** workspace members list (from the Python subprojects of the workspace).
+
+## Dump workspace projects versions
+
+In order to see at a glance the workspace projects current versions, the **{ref}`workspace.versions<workspace.versions>`** task can be used; it will:
+
+- recursively refresh all subprojects version (i.e. deduce it from git status)
+- dump all of them, with a convenient color code to detect either pending or dirty projects
