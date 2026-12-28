@@ -165,8 +165,8 @@ class SubProjectsVersionsBuilder(SubProjectsBuilder):
         :param to_build: List of nmk sub-projects to build
         """
 
-        # Trigger all git.version tasks
-        self.iterate_build(root, to_build, [], ["git.version"])
+        # Trigger all git.version tasks (disabling dirty check)
+        self.iterate_build(root, to_build, [], ["git.version", "--config", "gitEnableDirtyCheck=false"])
 
         # Get max subproject name len
         max_len = max(len(p) for p in to_build)
